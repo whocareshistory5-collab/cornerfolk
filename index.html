@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Cornerfolk</title>
-<meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against easy, medium, hard or expert bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
+<meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="4">
+<meta name="cornerfolk-version" content="5">
 <meta name="theme-color" content="#2b1836">
 <style>
 /* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
@@ -30,7 +30,7 @@ input,select{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--
 <style>
 #top{display:flex;align-items:center;gap:8px;height:56px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
 #top strong{font:700 20px/1 Grandstander,sans-serif;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:4px}
-#top button{padding:6px 12px}
+#top button{padding:6px 12px;white-space:nowrap;flex:none}
 main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 </style>
 <claude-header id="top">
@@ -156,14 +156,15 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   <h2 style="font-size:20px">The bots</h2>
   <ul>
     <li><b>Easy</b> makes sensible moves but doesn’t look ahead.</li>
-    <li><b>Medium</b> looks a little way ahead.</li>
+    <li><b>Medium</b> plans some turns and plays the rest by instinct.</li>
+    <li><b>Tricky</b> looks a little way ahead on every turn.</li>
     <li><b>Hard</b> weighs up your replies, blocks your corners and saves handy pieces.</li>
     <li><b>Expert</b> does the same in far more depth, and takes a few seconds.</li>
   </ul>
   <p class="small">Tap the board to move a piece there, or drag to nudge it. With a mouse, point and click. Keys: R rotate, F flip, arrows move, Enter place. Dimmed pieces have no legal spot. Tap a player to see what they have left.</p>
   <div class="row"><button class="go" id="rclose">Got it</button></div>
 </dialog>
-<dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">See the board</button><button id="again" class="go">Play again</button></div></dialog>
+<dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">View board</button><button id="again" class="go">Play again</button></div></dialog>
 <dialog id="quit" aria-labelledby="qt"><h2 id="qt">Leave this room?</h2><p>You can come back with the room code. Another player can hand your turns to a bot after a minute.</p><div class="row"><button id="stay">Stay</button><button id="leave" class="go">Leave</button></div></dialog>
 
 <script id="engine">
@@ -263,10 +264,12 @@ const left = (b, c) => PIECES.reduce((s, p, i) => s + (b.used[c][i] ? 0 : p.leng
 /* A game is a log of entries {by, at, a}. Everyone replays the same log through
    reduce(), which ignores anything not allowed, so every screen agrees. */
 const TAKEOVER_MS = 60000;
-const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+const LEVELS = ['easy', 'medium', 'tricky', 'hard', 'expert'];
+// Easy never looks ahead. Medium does on some turns and goes by instinct on the rest, like a casual player.
+const LOOKS = { easy: 14, medium: 60 }, PLANS = { easy: 0, medium: .4 };
 // How many games each level plays out in its head before moving. Counting games, not
 // seconds, keeps a level about as strong on a phone as on a fast computer.
-const DEPTH = { medium: 250, hard: 4000, expert: 40000 };
+const DEPTH = { tricky: 250, hard: 4000, expert: 40000 };
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Player';
 const newGame = () => ({ phase: 'none', n: 4, scoring: 'basic', host: null, seats: [], b: newBoard(), turn: 0, npc: [], ply: 0, moves: [], lastAt: 0 });
 
@@ -378,11 +381,11 @@ function botMove(S, level, ms = 3500) {
     count(b).forEach((v, k) => { e.s += (v - base[k]) * w[k] * .8; });
   }
   scored.sort((a, b) => b.s - a.s);
-  if (level === 'easy') { // sensible but short-sighted: weighs up only a few of the moves it could make
-    let best = null; for (let i = 0; i < 14; i++) { const e = scored[Math.floor(rand() * scored.length)]; if (!best || e.s > best.s) best = e; }
+  if (LOOKS[level] && rand() >= PLANS[level]) { // sensible but short-sighted: weighs up only some of the moves it could make
+    let best = null; for (let i = 0; i < LOOKS[level]; i++) { const e = scored[Math.floor(rand() * scored.length)]; if (!best || e.s > best.s) best = e; }
     return best.m;
   }
-  return treeSearch(S, w, scored, rand, ms, DEPTH[level] || DEPTH.medium);
+  return treeSearch(S, w, scored, rand, ms, DEPTH[level] || DEPTH.tricky);
 }
 
 /* Fast look-ahead. A padded board with one bit per colour records which squares each
@@ -504,7 +507,7 @@ function treeSearch(S, w, scored, rand, ms, games) {
   return top.kids.reduce((a, b) => b.n > a.n ? b : a).m;
 }
 const X = { spite: 1, branch: 32, wide: .9, curio: .3, fade: .05, grow: 4, pull: .06, edge: .15, probe: 14, samples: 3, shut: 4, count: 0 };
-if (typeof module !== 'undefined') module.exports = { N, PIECES, ORI, newBoard, zones, whyNot, genMoves, put, left, newGame, reduce, seatOf, results, botMove, X, DEPTH, isBot, coloursOf };
+if (typeof module !== 'undefined') module.exports = { N, PIECES, ORI, newBoard, zones, whyNot, genMoves, put, left, newGame, reduce, seatOf, results, botMove, X, DEPTH, LOOKS, PLANS, isBot, coloursOf };
 // Loaded as a worker, it thinks in the background so the board never freezes.
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) onmessage = e => postMessage({ id: e.data.id, m: botMove(e.data.S, e.data.level, e.data.ms) });
 </script>
@@ -721,7 +724,7 @@ function show(id) {
   if (screen === id) return; screen = id;
   for (const s of ['home', 'setup', 'online', 'lobby', 'game']) $(s).hidden = s !== id;
   $('back').hidden = id === 'home';
-  $('where').textContent = id === 'home' ? '' : 'Cornerfolk';
+  $('where').textContent = id === 'home' || (id === 'game' && innerWidth < 480) ? '' : 'Cornerfolk';
   if (id === 'home') { $('resume').hidden = !store.get('save', null); demoStart(); } else demoStop();
   scrollTo(0, 0);
   if (id === 'game') fit();
@@ -735,7 +738,7 @@ function drawPairs() {
 }
 const pick = (el, opts, val, fn) => { el.innerHTML = opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v == val}">${t}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of el.children) x.setAttribute('aria-pressed', x === b); fn(b.dataset.v); }; };
 const dots = (n, i, two) => `<span class="dots">${(n === 2 && two !== 'shared' ? [i, i + 2] : [i]).map(c => `<i style="background:var(--c${c})"></i>`).join('')}</span>`;
-const LV = [['easy', 'Easy bot'], ['medium', 'Medium bot'], ['hard', 'Hard bot'], ['expert', 'Expert bot']];
+const LV = [['easy', 'Easy bot'], ['medium', 'Medium bot'], ['tricky', 'Tricky bot'], ['hard', 'Hard bot'], ['expert', 'Expert bot']];
 const TW = [['shared', 'NPC colours'], ['two', 'Two colours each']];
 const twoNote = v => v === 'shared' ? 'You each own one colour and take turns playing the NPC colours, red and green, which don’t score.' : 'The rulebook way: blue and red against yellow and green. Both your colours count.';
 const SC = [['basic', 'Basic'], ['advanced', 'Advanced']], CN = [[2, '2'], [3, '3'], [4, '4']];

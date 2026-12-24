@@ -15,7 +15,7 @@ for (const two of ['two', undefined]) { S = play(2, two); S.moves.forEach(m => A
 S = play(3); takers(S, 3).forEach((s, i) => A.equal(s, i % 3)); A.equal(E.results(S).length, 3); E.results(S).forEach(r => A.deepEqual(r.cs, [r.seat]));
 S = play(4); S.moves.forEach(m => A.equal(m.seat, m.c));
 // Every level only ever offers legal moves, in every kind of game.
-for (const level of ['easy', 'medium', 'hard', 'expert']) for (const [n, two] of [[2, 'shared'], [2, 'two'], [3], [4]]) {
+for (const level of ['easy', 'medium', 'tricky', 'hard', 'expert']) for (const [n, two] of [[2, 'shared'], [2, 'two'], [3], [4]]) {
   const G = E.newGame(); E.reduce(G, { by: 'me', at: 0, a: { t: 'new', n, two, seats: Array(n).fill({}) } });
   while (G.phase === 'play') A(E.reduce(G, { by: 'me', at: 0, a: { t: 'move', ply: G.ply, ...E.botMove(G, level, 25) } }), level);
 }

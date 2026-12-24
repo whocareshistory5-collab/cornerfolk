@@ -14,11 +14,12 @@ A corner-placement board game for 2 to 4 players: against bots, on one shared de
 | Level | How it plays |
 |---|---|
 | Easy | Weighs a random handful of moves on size, open corners and blocking. No look-ahead |
-| Medium | Plays out 250 possible games before each move |
+| Medium | Looks ahead like Tricky on about 4 turns in 10, otherwise like a sharper Easy |
+| Tricky | Plays out 250 possible games before each move |
 | Hard | 4,000 games |
 | Expert | Up to 40,000 games, capped at 3.5 seconds |
 
-Medium and above search a tree of moves and replies. Set the depths in `DEPTH` in `web/engine.js`.
+Tricky and above always search a tree of moves and replies. Set the depths in `DEPTH` in `web/engine.js`.
 
 ## Run it
 

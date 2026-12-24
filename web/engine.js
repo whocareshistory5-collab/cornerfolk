@@ -94,10 +94,12 @@ const left = (b, c) => PIECES.reduce((s, p, i) => s + (b.used[c][i] ? 0 : p.leng
 /* A game is a log of entries {by, at, a}. Everyone replays the same log through
    reduce(), which ignores anything not allowed, so every screen agrees. */
 const TAKEOVER_MS = 60000;
-const LEVELS = ['easy', 'medium', 'hard', 'expert'];
+const LEVELS = ['easy', 'medium', 'tricky', 'hard', 'expert'];
+// Easy never looks ahead. Medium does on some turns and goes by instinct on the rest, like a casual player.
+const LOOKS = { easy: 14, medium: 60 }, PLANS = { easy: 0, medium: .4 };
 // How many games each level plays out in its head before moving. Counting games, not
 // seconds, keeps a level about as strong on a phone as on a fast computer.
-const DEPTH = { medium: 250, hard: 4000, expert: 40000 };
+const DEPTH = { tricky: 250, hard: 4000, expert: 40000 };
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Player';
 const newGame = () => ({ phase: 'none', n: 4, scoring: 'basic', host: null, seats: [], b: newBoard(), turn: 0, npc: [], ply: 0, moves: [], lastAt: 0 });
 
@@ -209,11 +211,11 @@ function botMove(S, level, ms = 3500) {
     count(b).forEach((v, k) => { e.s += (v - base[k]) * w[k] * .8; });
   }
   scored.sort((a, b) => b.s - a.s);
-  if (level === 'easy') { // sensible but short-sighted: weighs up only a few of the moves it could make
-    let best = null; for (let i = 0; i < 14; i++) { const e = scored[Math.floor(rand() * scored.length)]; if (!best || e.s > best.s) best = e; }
+  if (LOOKS[level] && rand() >= PLANS[level]) { // sensible but short-sighted: weighs up only some of the moves it could make
+    let best = null; for (let i = 0; i < LOOKS[level]; i++) { const e = scored[Math.floor(rand() * scored.length)]; if (!best || e.s > best.s) best = e; }
     return best.m;
   }
-  return treeSearch(S, w, scored, rand, ms, DEPTH[level] || DEPTH.medium);
+  return treeSearch(S, w, scored, rand, ms, DEPTH[level] || DEPTH.tricky);
 }
 
 /* Fast look-ahead. A padded board with one bit per colour records which squares each
@@ -335,6 +337,6 @@ function treeSearch(S, w, scored, rand, ms, games) {
   return top.kids.reduce((a, b) => b.n > a.n ? b : a).m;
 }
 const X = { spite: 1, branch: 32, wide: .9, curio: .3, fade: .05, grow: 4, pull: .06, edge: .15, probe: 14, samples: 3, shut: 4, count: 0 };
-if (typeof module !== 'undefined') module.exports = { N, PIECES, ORI, newBoard, zones, whyNot, genMoves, put, left, newGame, reduce, seatOf, results, botMove, X, DEPTH, isBot, coloursOf };
+if (typeof module !== 'undefined') module.exports = { N, PIECES, ORI, newBoard, zones, whyNot, genMoves, put, left, newGame, reduce, seatOf, results, botMove, X, DEPTH, LOOKS, PLANS, isBot, coloursOf };
 // Loaded as a worker, it thinks in the background so the board never freezes.
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) onmessage = e => postMessage({ id: e.data.id, m: botMove(e.data.S, e.data.level, e.data.ms) });

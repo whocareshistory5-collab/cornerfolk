@@ -116,7 +116,7 @@ function show(id) {
   if (screen === id) return; screen = id;
   for (const s of ['home', 'setup', 'online', 'lobby', 'game']) $(s).hidden = s !== id;
   $('back').hidden = id === 'home';
-  $('where').textContent = id === 'home' ? '' : 'Cornerfolk';
+  $('where').textContent = id === 'home' || (id === 'game' && innerWidth < 480) ? '' : 'Cornerfolk';
   if (id === 'home') { $('resume').hidden = !store.get('save', null); demoStart(); } else demoStop();
   scrollTo(0, 0);
   if (id === 'game') fit();
@@ -130,7 +130,7 @@ function drawPairs() {
 }
 const pick = (el, opts, val, fn) => { el.innerHTML = opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v == val}">${t}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of el.children) x.setAttribute('aria-pressed', x === b); fn(b.dataset.v); }; };
 const dots = (n, i, two) => `<span class="dots">${(n === 2 && two !== 'shared' ? [i, i + 2] : [i]).map(c => `<i style="background:var(--c${c})"></i>`).join('')}</span>`;
-const LV = [['easy', 'Easy bot'], ['medium', 'Medium bot'], ['hard', 'Hard bot'], ['expert', 'Expert bot']];
+const LV = [['easy', 'Easy bot'], ['medium', 'Medium bot'], ['tricky', 'Tricky bot'], ['hard', 'Hard bot'], ['expert', 'Expert bot']];
 const TW = [['shared', 'NPC colours'], ['two', 'Two colours each']];
 const twoNote = v => v === 'shared' ? 'You each own one colour and take turns playing the NPC colours, red and green, which don’t score.' : 'The rulebook way: blue and red against yellow and green. Both your colours count.';
 const SC = [['basic', 'Basic'], ['advanced', 'Advanced']], CN = [[2, '2'], [3, '3'], [4, '4']];

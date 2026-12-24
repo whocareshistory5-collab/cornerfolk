@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <title>Cornerfolk</title>
-<meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against easy, medium, hard or expert bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
+<meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="4">
+<meta name="cornerfolk-version" content="5">
 <meta name="theme-color" content="#2b1836">
 <style>
 /* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
@@ -30,7 +30,7 @@ input,select{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--
 <style>
 #top{display:flex;align-items:center;gap:8px;height:56px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
 #top strong{font:700 20px/1 Grandstander,sans-serif;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:4px}
-#top button{padding:6px 12px}
+#top button{padding:6px 12px;white-space:nowrap;flex:none}
 main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 </style>
 <claude-header id="top">
@@ -156,14 +156,15 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   <h2 style="font-size:20px">The bots</h2>
   <ul>
     <li><b>Easy</b> makes sensible moves but doesn’t look ahead.</li>
-    <li><b>Medium</b> looks a little way ahead.</li>
+    <li><b>Medium</b> plans some turns and plays the rest by instinct.</li>
+    <li><b>Tricky</b> looks a little way ahead on every turn.</li>
     <li><b>Hard</b> weighs up your replies, blocks your corners and saves handy pieces.</li>
     <li><b>Expert</b> does the same in far more depth, and takes a few seconds.</li>
   </ul>
   <p class="small">Tap the board to move a piece there, or drag to nudge it. With a mouse, point and click. Keys: R rotate, F flip, arrows move, Enter place. Dimmed pieces have no legal spot. Tap a player to see what they have left.</p>
   <div class="row"><button class="go" id="rclose">Got it</button></div>
 </dialog>
-<dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">See the board</button><button id="again" class="go">Play again</button></div></dialog>
+<dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">View board</button><button id="again" class="go">Play again</button></div></dialog>
 <dialog id="quit" aria-labelledby="qt"><h2 id="qt">Leave this room?</h2><p>You can come back with the room code. Another player can hand your turns to a bot after a minute.</p><div class="row"><button id="stay">Stay</button><button id="leave" class="go">Leave</button></div></dialog>
 
 <script src="engine.js"></script>
