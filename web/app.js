@@ -6,6 +6,19 @@ const store = {
   set(k, v) { try { localStorage.setItem('cornerfolk.' + k, JSON.stringify(v)); } catch {} },
 };
 const HEX = ['#3f7bff', '#ffc21f', '#f4503f', '#22b06b'], DARK = ['#1f4fc4', '#d18c00', '#b52a1f', '#0f7a45'];
+// How much to enlarge: phones in "Desktop site" mode claim to be about 980 wide, and tablets held upright have room to spare.
+let K = 1;
+function scaleUp() {
+  const w = innerWidth, tall = innerHeight > w, small = Math.min(window.screen.width, window.screen.height), side = tall ? small : Math.max(window.screen.width, window.screen.height);
+  K = 1;
+  if (matchMedia('(pointer:coarse)').matches && w >= 700) {
+    if (small < 600 && w > side * 1.3) K = w / side;
+    else if (tall) K = /Linux x86_64|X11/.test(navigator.userAgent) ? w / 430 : w / 600;
+  }
+  K = Math.max(1, Math.min(3, K));
+  document.documentElement.classList.toggle('big', K > 1); document.documentElement.style.setProperty('--k', K);
+}
+scaleUp(); addEventListener('resize', scaleUp);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Drawing ---------- */
@@ -30,7 +43,7 @@ function creature(g, cells, c, s, look = 0) {
   if (c === 2) { eye(hx - s * .17, hy + s * .03, s * .14); eye(hx + s * .17, hy + s * .03, s * .14); g.strokeStyle = '#24122e'; g.lineWidth = Math.max(1, s * .07); g.lineCap = 'round'; g.beginPath(); g.moveTo(hx - s * .31, hy - s * .2); g.lineTo(hx - s * .07, hy - s * .09); g.moveTo(hx + s * .31, hy - s * .2); g.lineTo(hx + s * .07, hy - s * .09); g.stroke(); }
   if (c === 3) { eye(hx - s * .24, hy + s * .05, s * .11); eye(hx, hy - s * .06, s * .11); eye(hx + s * .24, hy + s * .05, s * .11); }
 }
-function size(cv, w, h) { const r = Math.min(3, devicePixelRatio || 1); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * r); cv.height = Math.round(h * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return g; }
+function size(cv, w, h) { const r = Math.min(3, (devicePixelRatio || 1) * K); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * r); cv.height = Math.round(h * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return g; }
 const cellsOf = m => ORI[m.p][m.o].cells.map(q => [q[0] + m.x, q[1] + m.y]);
 function ground(g, W, s, n = N) {
   g.clearRect(0, 0, W, W); g.fillStyle = '#efe6f4'; rr(g, 0, 0, W, W, s * .3);
@@ -116,7 +129,7 @@ function show(id) {
   if (screen === id) return; screen = id;
   for (const s of ['home', 'setup', 'online', 'lobby', 'game']) $(s).hidden = s !== id;
   $('back').hidden = id === 'home';
-  $('where').textContent = id === 'home' || (id === 'game' && innerWidth < 480) ? '' : 'Cornerfolk';
+  $('where').textContent = id === 'home' || (id === 'game' && innerWidth / K < 480) ? '' : 'Cornerfolk';
   if (id === 'home') { $('resume').hidden = !store.get('save', null); demoStart(); } else demoStop();
   scrollTo(0, 0);
   if (id === 'game') fit();
@@ -360,7 +373,7 @@ function fit() { if (screen !== 'game') return; const h = $('hold'), w = Math.fl
 const sizeWatch = new ResizeObserver(fit); sizeWatch.observe($('hold'));
 
 // Mouse: the piece follows the pointer, click places. Touch: tap jumps there, drag nudges, Place confirms.
-let drag = null; const at = e => { const r = $('board').getBoundingClientRect(); return [(e.clientX - r.left) / cell, (e.clientY - r.top) / cell]; };
+let drag = null; const at = e => { const r = $('board').getBoundingClientRect(); return [(e.clientX - r.left) / r.width * N, (e.clientY - r.top) / r.height * N]; };
 const centre = ([x, y], r) => { const O = ORI[sel.p][sel.o]; snap(x - O.w / 2, y - O.h / 2, r); };
 $('board').onpointermove = e => {
   if (!sel || !myTurn()) return; note = '';
@@ -396,7 +409,7 @@ function demoStep(paint) {
   const o = genMoves(D.b, D.turn); let m = D.b.count[D.turn] ? botMove(D, 'medium') : o.filter(v => v.p > 8 && v.x + v.y * 3 >= 0 && (CORNERS[(D.turn + demoN) % 4][0] ? v.x > 9 : v.x < 9) && (CORNERS[(D.turn + demoN) % 4][1] ? v.y > 9 : v.y < 9))[demoN * 7 % 40 + D.turn * 9] || o[0];
   reduce(D, { by: 'd', a: { t: 'move', ply: D.ply, ...m } }); if (paint) demoDraw();
 }
-function demoDraw() { const cv = $('demo'), w = cv.clientWidth; if (!w) return; const r = Math.min(3, devicePixelRatio || 1); cv.width = cv.height = Math.round(w * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); ground(g, w, w / N); D.moves.forEach((m, i) => creature(g, cellsOf(m), m.c, w / N, i % 3 - 1)); }
+function demoDraw() { const cv = $('demo'), w = cv.clientWidth; if (!w) return; const r = Math.min(3, (devicePixelRatio || 1) * K); cv.width = cv.height = Math.round(w * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); ground(g, w, w / N); D.moves.forEach((m, i) => creature(g, cellsOf(m), m.c, w / N, i % 3 - 1)); }
 function demoStart() { if (!D) for (let i = 0; i < 30; i++) demoStep(); demoDraw(); clearInterval(demoTimer); if (!calm) demoTimer = setInterval(() => document.hidden || demoStep(true), 1500); }
 function demoStop() { clearInterval(demoTimer); }
 const demoWatch = new ResizeObserver(() => screen === 'home' && D && demoDraw()); demoWatch.observe($('home'));

@@ -5,7 +5,7 @@
 <title>Cornerfolk</title>
 <meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="5">
+<meta name="cornerfolk-version" content="6">
 <meta name="theme-color" content="#2b1836">
 <style>
 /* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
@@ -13,6 +13,8 @@
 :root{color-scheme:dark;--bg:#2b1836;--lift:#3d264b;--line:#5b4169;--ink:#fff7ee;--soft:#d3bfdc;--go:#8df2cd;--goink:#12352b;--c0:#3f7bff;--c1:#ffc21f;--c2:#f4503f;--c3:#22b06b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+/* --k enlarges everything on touch screens whose browser pretends to be a computer ("Desktop site"). */
+:root{--k:1}html.big{overflow-x:clip}html.big body{width:calc(100% / var(--k));height:calc(100% / var(--k));transform:scale(var(--k));transform-origin:0 0}html.big dialog{zoom:var(--k)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 h1,h2,h3,button,.num{font-family:Grandstander,"Trebuchet MS",sans-serif}
 h1,h2,h3,p{margin:0}h1{font-weight:800;line-height:1.05}h2{font-size:26px;font-weight:700;line-height:1.1}
@@ -43,12 +45,12 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 
 <style>
 #home{display:grid;gap:22px;max-width:1080px;margin:auto;align-items:center}
-#home h1{font-size:clamp(42px,9vw,72px)}
+#home h1{font-size:clamp(42px,calc(9vw / var(--k)),72px)}
 #home p{color:var(--soft);font-size:17px;max-width:36ch}
-#demo{width:100%;aspect-ratio:1;max-width:min(100%,46vh);margin:auto;display:block}
+#demo{width:100%;aspect-ratio:1;max-width:min(100%,calc(46vh / var(--k)));margin:auto;display:block}
 #getApp{color:var(--soft);padding:10px;text-align:center;text-underline-offset:3px}
 .stack{display:grid;gap:10px}.stack button{min-height:54px;font-size:19px}
-@media(min-width:760px){#home{grid-template-columns:1fr 1fr;gap:48px;min-height:calc(100vh - 90px)}#demo{max-width:min(100%,76vh)}}
+@media(min-width:760px) and (orientation:landscape){#home{grid-template-columns:1fr 1fr;gap:48px;min-height:calc(100vh - 90px)}#demo{max-width:min(100%,76vh)}}
 </style>
 <section id="home">
   <canvas id="demo" role="img" aria-label="A game in progress, with coloured creature pieces meeting at their corners"></canvas>
@@ -103,7 +105,7 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 </div></section>
 
 <style>
-#game{padding:0;height:calc(100dvh - 56px);min-height:520px;display:grid;grid-template:"chips" auto "say" auto "board" minmax(200px,1fr) "ctl" auto "tray" auto/minmax(0,1fr);gap:6px;max-width:1240px;margin:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#game{padding:0;height:calc(100dvh / var(--k) - 56px);min-height:470px;display:grid;grid-template:"chips" auto "say" auto "board" minmax(220px,calc(100vw / var(--k))) "ctl" auto "tray" minmax(86px,1fr)/minmax(0,1fr);gap:6px;max-width:1240px;margin:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #chips{grid-area:chips;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 10px}
 #chips button{display:grid;grid-template-columns:auto 1fr;gap:0 7px;align-items:center;text-align:left;padding:5px 8px;line-height:1.15;border-radius:12px;border:2px solid transparent}
 #chips i{width:14px;height:14px;border-radius:5px}#chips b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chips small{grid-column:1/-1;font:13px/1.2 system-ui,sans-serif;color:var(--soft)}
@@ -113,14 +115,14 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 #hold{grid-area:board;display:grid;place-items:center;overflow:hidden}
 #board{display:block;touch-action:none;cursor:pointer}
 #ctl{grid-area:ctl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr);gap:6px;padding:0 10px}#ctl button{padding:6px 4px;font-size:15px}
-#tray{grid-area:tray;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,58px);grid-auto-columns:min-content;gap:4px;overflow-x:auto;padding:4px 10px;overscroll-behavior-x:contain}
-#tray button{padding:2px;min-width:58px;min-height:58px;display:grid;place-items:center;border-radius:12px;background:none;border:2px solid transparent}
+#tray{grid-area:tray;display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));grid-auto-rows:min-content;align-content:start;gap:4px;overflow-y:auto;padding:4px 10px;overscroll-behavior:contain}
+#tray button{padding:2px;min-width:0;min-height:56px;display:grid;place-items:center;border-radius:12px;background:none;border:2px solid transparent}
 #tray button.no{opacity:.28}#tray button[aria-pressed=true]{background:var(--lift);border-color:var(--ink)}
-#tray p{grid-row:1/3;align-self:center;white-space:nowrap;color:var(--soft);padding:0 6px}
-@media(min-width:820px),(orientation:landscape) and (max-height:560px){
+#tray p{grid-column:1/-1;color:var(--soft);padding:0 6px}
+@media(min-width:820px) and (orientation:landscape),(orientation:landscape) and (max-height:560px){
  #game{grid-template:"board chips" auto "board say" auto "board ctl" auto "board tray" minmax(0,1fr)/minmax(0,1fr) minmax(300px,380px);gap:12px;padding:0 16px 14px;min-height:300px}
  #chips{grid-template-columns:1fr 1fr;padding:0}#ctl{padding:0}#say{justify-content:flex-start;text-align:left;padding:0 2px;min-height:48px}
- #tray{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));grid-auto-rows:min-content;overflow:auto;padding:0;align-content:start}#tray p{grid-row:auto;grid-column:1/-1;white-space:normal}}
+ #tray{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));padding:0}}
 </style>
 <section id="game" hidden>
   <div id="chips"></div>
@@ -132,7 +134,7 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 </main>
 
 <style>
-dialog{border:0;border-radius:22px;background:var(--lift);color:var(--ink);padding:22px;width:min(520px,calc(100vw - 24px));max-height:86dvh;overflow:auto}
+dialog{border:0;border-radius:22px;background:var(--lift);color:var(--ink);padding:22px;width:min(520px,calc(100vw / var(--k) - 24px));max-height:calc(86dvh / var(--k));overflow:auto}
 dialog::backdrop{background:#150a1cb8}
 dialog h2{margin-bottom:14px}dialog li{margin:0 0 8px}dialog ul{padding-left:20px;margin:0 0 16px}
 dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
