@@ -32,7 +32,7 @@ The `Dockerfile` works as it is on hosts that build from a GitHub repository. Ro
     npm pack mqtt@5.18.1 && tar xzf mqtt-5.18.1.tgz
     python3 build-single.py package/dist/mqtt.min.js index.html
 
-Online rooms in this version pass encrypted moves through two free public message relays (EMQX and HiveMQ). They come with no uptime promise. Host the server above for something sturdier.
+Online rooms in this version pass encrypted moves through three free public message relays (EMQX, HiveMQ and shiftr.io). They come with no uptime promise. Host the server above for something sturdier.
 
 ## Test it
 

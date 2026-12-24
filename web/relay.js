@@ -3,7 +3,11 @@
 // All lists are merged in the same order on every device, so everyone sees the same game.
 // Messages are scrambled with a key made from the room code.
 window.relayNet = ({ id, newCode }) => {
-  const RELAYS = window.CORNERFOLK_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  const RELAYS = window.CORNERFOLK_RELAYS || [
+    { url: 'wss://broker.emqx.io:8084/mqtt' }, { url: 'wss://broker.hivemq.com:8884/mqtt' },
+    // On the normal web port, for networks that block the others. This is its published guest login.
+    { url: 'wss://public.cloud.shiftr.io', protocolVersion: 4, username: 'public', password: 'public' },
+  ];
   const text = new TextEncoder(), DAY = 86400, pause = ms => new Promise(r => setTimeout(r, ms));
   let R = null;
   async function join(code) {
@@ -14,8 +18,8 @@ window.relayNet = ({ id, newCode }) => {
     const r = R = { code, topic: 'cornerfolk1/' + Array.from(bits.slice(32), b => b.toString(16).padStart(2, '0')).join(''), lists: new Map([[id, new Map()]]), cb: null, bad: null, synced: false };
     r.key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
     if (R !== r) throw Error('Cancelled.');
-    r.links = RELAYS.map(url => {
-      const m = mqtt.connect(url, { protocolVersion: 5, clientId: 'cf' + Array.from(crypto.getRandomValues(new Uint8Array(8)), v => v.toString(16).padStart(2, '0')).join(''), clean: true, keepalive: 30, reconnectPeriod: 2000, connectTimeout: 8000 });
+    r.links = RELAYS.map(({ url, ...login }) => {
+      const m = mqtt.connect(url, { protocolVersion: 5, clientId: 'cf' + Array.from(crypto.getRandomValues(new Uint8Array(8)), v => v.toString(16).padStart(2, '0')).join(''), clean: true, keepalive: 30, reconnectPeriod: 2000, connectTimeout: 8000, ...login });
       m.on('connect', () => m.subscribe(r.topic + '/+', { qos: 1 }, e => { if (!e) { m.ready = true; publish(r); } }));
       m.on('close', () => { m.ready = false; }); m.on('error', () => {});
       m.on('message', (t, p) => take(r, t, p));
@@ -50,7 +54,7 @@ window.relayNet = ({ id, newCode }) => {
   function shut() { if (R) for (const m of R.links || []) m.end(true); R = null; }
   async function send(code, a) {
     const r = await join(code); await r.start;
-    if (!r.links.some(m => m.ready)) throw Error('No connection right now. Check your internet and try again.');
+    if (!r.links.some(m => m.ready)) throw Error('Can’t reach the online service from this network. Try switching between Wi-Fi and mobile data.');
     const n = 1 + Math.max(-1, ...[...r.lists.values()].flatMap(l => [...l.keys()]));
     r.lists.get(id).set(n, { n, at: Date.now(), a }); tell(r); await publish(r);
   }
@@ -61,7 +65,7 @@ window.relayNet = ({ id, newCode }) => {
       const r = await join(code).catch(() => null); if (!r) return;
       r.cb = cb; tell(r); await r.start; await pause(2500);
       if (R !== r || merged(r)[0]?.a.t === 'new') return;
-      bad(Error(r.links.some(m => m.ready) ? 'There is no room with that code.' : 'Can’t connect to online play right now. Check your internet and try again.'));
+      bad(Error(r.links.some(m => m.ready) ? 'There is no room with that code.' : 'Can’t reach the online service from this network. Try switching between Wi-Fi and mobile data.'));
     },
   };
 };
