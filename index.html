@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cornerfolk</title>
+<meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against easy, medium, hard or expert bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b1836">
+<style>
+/* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
+@font-face{font-family:Grandstander;src:url(grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#2b1836;--lift:#3d264b;--line:#5b4169;--ink:#fff7ee;--soft:#d3bfdc;--go:#8df2cd;--goink:#12352b;--c0:#3f7bff;--c1:#ffc21f;--c2:#f4503f;--c3:#22b06b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3,button,.num{font-family:Grandstander,"Trebuchet MS",sans-serif}
+h1,h2,h3,p{margin:0}h1{font-weight:800;line-height:1.05}h2{font-size:26px;font-weight:700;line-height:1.1}
+[hidden]{display:none!important}
+button,input,select{font-size:16px;color:inherit}
+button{min-height:44px;padding:6px 16px;border:0;border-radius:14px;background:var(--lift);font-weight:600;cursor:pointer;touch-action:manipulation}
+button:hover{filter:brightness(1.12)}button:disabled{opacity:.42;cursor:default;filter:none}
+button.go{background:var(--go);color:var(--goink)}button.text{background:none;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+input,select{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background:var(--bg);font-family:inherit}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{display:flex;align-items:center;gap:8px;height:56px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+#top strong{font:700 20px/1 Grandstander,sans-serif;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:4px}
+#top button{padding:6px 12px}
+main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
+</style>
+<claude-header id="top">
+  <button id="back" hidden aria-label="Back to the start">Back</button>
+  <strong id="where"></strong>
+  <button id="sound" aria-pressed="true">Sound on</button>
+  <button id="help">Rules</button>
+</claude-header>
+<main>
+
+<style>
+#home{display:grid;gap:22px;max-width:1080px;margin:auto;align-items:center}
+#home h1{font-size:clamp(42px,9vw,72px)}
+#home p{color:var(--soft);font-size:17px;max-width:36ch}
+#demo{width:100%;aspect-ratio:1;max-width:min(100%,46vh);margin:auto;display:block}
+.stack{display:grid;gap:10px}.stack button{min-height:54px;font-size:19px}
+@media(min-width:760px){#home{grid-template-columns:1fr 1fr;gap:48px;min-height:calc(100vh - 90px)}#demo{max-width:min(100%,76vh)}}
+</style>
+<section id="home">
+  <canvas id="demo" role="img" aria-label="A game in progress, with coloured creature pieces meeting at their corners"></canvas>
+  <div class="stack" style="gap:18px">
+    <div class="stack"><h1>Cornerfolk</h1><p>Fill the board with your folk. They only like to meet at the corners.</p></div>
+    <div class="stack">
+      <button id="resume" class="go" hidden>Continue your game</button>
+      <button id="goSolo" class="go">Play the bots</button>
+      <button id="goOnline">Play online</button>
+      <button id="goPass">Share this device</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.panel{max-width:520px;margin:12px auto;display:grid;gap:20px}
+.field{display:grid;gap:8px}.field>span,label>span{font-weight:600}
+.pick{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seat{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,9.8em);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.dots{display:flex;gap:4px;width:52px}.dots i{width:22px;height:22px;border-radius:7px}
+.small{font-size:14px;color:var(--soft)}
+.code{font:800 48px/1 Grandstander,sans-serif;letter-spacing:.08em}
+.err{color:#ffb3a8;min-height:1.5em}
+</style>
+<section id="setup" hidden><div class="panel">
+  <h2 id="setupTitle"></h2>
+  <div class="field"><span>Players</span><div class="pick" id="count"></div><div class="pick" id="two" hidden></div><p class="small" id="countNote"></p></div>
+  <div class="field" id="seats"></div>
+  <div class="field"><span>Scoring</span><div class="pick" id="scoring"></div><p class="small" id="scoreNote"></p></div>
+  <button id="begin" class="go">Start game</button>
+</div></section>
+
+<section id="online" hidden><div class="panel">
+  <h2>Play online</h2>
+  <p id="netNote" class="small"></p>
+  <div id="netForm" class="panel" style="margin:0;width:100%">
+    <label class="field"><span>Your name</span><input id="nick" maxlength="16" autocomplete="off"></label>
+    <div class="field"><span>Join a room</span><div style="display:flex;gap:8px"><input id="code" maxlength="5" placeholder="Room code" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Room code"><button id="join">Join</button></div></div>
+    <div class="field"><span>Or open a new one</span><div class="pick" id="ocount"></div><div class="pick" id="otwo"></div><p class="small" id="otwoNote"></p><div class="pick" id="oscoring"></div><button id="open" class="go">Open a room</button></div>
+  </div>
+  <p id="netErr" class="err" role="alert"></p>
+</div></section>
+
+<section id="lobby" hidden><div class="panel">
+  <div class="field"><span>Room code</span><div class="code" id="lcode"></div><p class="small" id="linvite"></p><div><button id="copy">Copy invite</button></div></div>
+  <div id="lseats"></div>
+  <p class="small" id="lnote"></p>
+  <button id="lstart" class="go">Start game</button>
+  <p id="lobErr" class="err" role="alert"></p>
+</div></section>
+
+<style>
+#game{padding:0;height:calc(100dvh - 56px);min-height:520px;display:grid;grid-template:"chips" auto "say" auto "board" minmax(200px,1fr) "ctl" auto "tray" auto/minmax(0,1fr);gap:6px;max-width:1240px;margin:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+#chips{grid-area:chips;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0 10px}
+#chips button{display:grid;grid-template-columns:auto 1fr;gap:0 7px;align-items:center;text-align:left;padding:5px 8px;line-height:1.15;border-radius:12px;border:2px solid transparent}
+#chips i{width:14px;height:14px;border-radius:5px}#chips b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chips small{grid-column:1/-1;font:13px/1.2 system-ui,sans-serif;color:var(--soft)}
+#chips .now{border-color:var(--ink);background:var(--line)}#chips .out{opacity:.55}#chips [aria-pressed=true] b{text-decoration:underline;text-underline-offset:3px}
+#say{grid-area:say;padding:0 12px;min-height:24px;font-weight:600;line-height:24px;display:flex;gap:10px;align-items:center;justify-content:center;text-align:center}
+#say button{min-height:36px;padding:2px 12px;flex:none}
+#hold{grid-area:board;display:grid;place-items:center;overflow:hidden}
+#board{display:block;touch-action:none;cursor:pointer}
+#ctl{grid-area:ctl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.5fr);gap:6px;padding:0 10px}#ctl button{padding:6px 4px;font-size:15px}
+#tray{grid-area:tray;display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,58px);grid-auto-columns:min-content;gap:4px;overflow-x:auto;padding:4px 10px;overscroll-behavior-x:contain}
+#tray button{padding:2px;min-width:58px;min-height:58px;display:grid;place-items:center;border-radius:12px;background:none;border:2px solid transparent}
+#tray button.no{opacity:.28}#tray button[aria-pressed=true]{background:var(--lift);border-color:var(--ink)}
+#tray p{grid-row:1/3;align-self:center;white-space:nowrap;color:var(--soft);padding:0 6px}
+@media(min-width:820px),(orientation:landscape) and (max-height:560px){
+ #game{grid-template:"board chips" auto "board say" auto "board ctl" auto "board tray" minmax(0,1fr)/minmax(0,1fr) minmax(300px,380px);gap:12px;padding:0 16px 14px;min-height:300px}
+ #chips{grid-template-columns:1fr 1fr;padding:0}#ctl{padding:0}#say{justify-content:flex-start;text-align:left;padding:0 2px;min-height:48px}
+ #tray{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));grid-auto-rows:min-content;overflow:auto;padding:0;align-content:start}#tray p{grid-row:auto;grid-column:1/-1;white-space:normal}}
+</style>
+<section id="game" hidden>
+  <div id="chips"></div>
+  <div id="say" role="status"></div>
+  <div id="hold"><canvas id="board" tabindex="0" aria-label="Game board. Arrow keys move the piece, R rotates, F flips, Enter places."></canvas></div>
+  <div id="ctl"><button id="undo">Undo</button><button id="hint">Hint</button><button id="rot">Rotate</button><button id="flip">Flip</button><button id="place" class="go">Place</button></div>
+  <div id="tray"></div>
+</section>
+</main>
+
+<style>
+dialog{border:0;border-radius:22px;background:var(--lift);color:var(--ink);padding:22px;width:min(520px,calc(100vw - 24px));max-height:86dvh;overflow:auto}
+dialog::backdrop{background:#150a1cb8}
+dialog h2{margin-bottom:14px}dialog li{margin:0 0 8px}dialog ul{padding-left:20px;margin:0 0 16px}
+dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.res .num{font-size:28px;font-weight:800;line-height:1}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.row button{flex:1}
+#pairs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}#pairs canvas{width:100%;display:block}#pairs span{font-size:14px}
+</style>
+<dialog id="rules" aria-labelledby="rt">
+  <h2 id="rt" tabindex="-1" autofocus style="outline:0">How to play</h2>
+  <div id="pairs"><div><canvas id="good"></canvas><span>Corner to corner: allowed</span></div><div><canvas id="bad"></canvas><span>Side to side: not allowed</span></div></div>
+  <ul>
+    <li>Get as many of your squares onto the board as you can.</li>
+    <li>Your first piece must cover a corner square of the board.</li>
+    <li>Every later piece must touch your own colour at a corner, and never along a side. Other colours can touch in any way.</li>
+    <li>Pieces stay where they are placed. If a colour can’t move, its turns are skipped. The game ends when nobody can move.</li>
+    <li><b>Basic scoring:</b> fewest squares left over wins.</li>
+    <li><b>Advanced scoring:</b> each square left over is −1. Placing everything earns 15, or 20 if the single square went down last. Highest wins.</li>
+    <li><b>Two players:</b> choose one of two ways. NPC colours: you own blue or yellow and swap turns playing red and green, which don’t score. Two colours each: one plays blue and red, the other yellow and green, and both count.</li>
+    <li><b>Three players:</b> one colour each. You take turns playing the NPC colour, green, and its score is ignored.</li>
+  </ul>
+  <h2 style="font-size:20px">The bots</h2>
+  <ul>
+    <li><b>Easy</b> makes sensible moves but doesn’t look ahead.</li>
+    <li><b>Medium</b> looks a little way ahead.</li>
+    <li><b>Hard</b> weighs up your replies, blocks your corners and saves handy pieces.</li>
+    <li><b>Expert</b> does the same in far more depth, and takes a few seconds.</li>
+  </ul>
+  <p class="small">Tap the board to move a piece there, or drag to nudge it. With a mouse, point and click. Keys: R rotate, F flip, arrows move, Enter place. Dimmed pieces have no legal spot. Tap a player to see what they have left.</p>
+  <div class="row"><button class="go" id="rclose">Got it</button></div>
+</dialog>
+<dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">See the board</button><button id="again" class="go">Play again</button></div></dialog>
+<dialog id="quit" aria-labelledby="qt"><h2 id="qt">Leave this room?</h2><p>You can come back with the room code. Another player can hand your turns to a bot after a minute.</p><div class="row"><button id="stay">Stay</button><button id="leave" class="go">Leave</button></div></dialog>
+
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
