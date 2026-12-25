@@ -5,7 +5,7 @@
 <title>Cornerfolk</title>
 <meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="9">
+<meta name="cornerfolk-version" content="10">
 <meta name="description" content="A corner-to-corner board game for 2 to 4 players. Play the bots, share one device, or play friends online.">
 <meta property="og:type" content="website"><meta property="og:title" content="Cornerfolk"><meta property="og:url" content="https://whocareshistory5-collab.github.io/cornerfolk/">
 <meta property="og:description" content="Fill the board with your folk. Play the bots or your friends."><meta property="og:image" content="https://whocareshistory5-collab.github.io/cornerfolk/share.png"><meta name="twitter:card" content="summary_large_image">
@@ -67,9 +67,8 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
       <button id="goOnline">Play online</button>
       <button id="goPass">Share this device</button>
       <a id="getApp" href="Cornerfolk.apk" hidden>Get the Android app</a>
-      <button id="install" class="text" hidden>Install on this computer</button>
+      <button id="install" class="text" hidden>Install app</button>
       <button id="fresh" class="text" hidden>Updated. See what’s new</button>
-      <p id="iosTip" class="small" hidden>To keep it on your iPhone or iPad: tap Share, then Add to Home Screen.</p>
     </div>
   </div>
 </section>
@@ -190,6 +189,7 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   <div class="opt"><span>Size</span><div class="pick" id="sSize"></div></div>
   <div class="opt"><span>Faces on pieces</span><div class="pick" id="sFaces"></div></div>
   <div class="opt"><span>Animation</span><div class="pick" id="sMotion"></div></div>
+  <div class="row" style="margin-top:10px"><button id="sFull">Full screen</button><button id="sInstall" hidden>Install app</button></div>
   <h3>Audio</h3>
   <div class="opt"><span>Sound effects</span><div class="pick" id="sSound"></div></div>
   <label class="opt"><span>Volume</span><input type="range" id="sVol" min="5" max="100" step="5"></label>
@@ -205,6 +205,7 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   <div id="sNotes"></div>
   <div class="row"><button id="sReset">Reset settings</button><button id="sClose" class="go">Done</button></div>
 </dialog>
+<dialog id="how" aria-labelledby="ht"><h2 id="ht">Install Cornerfolk</h2><p>It gets its own window and icon, and works offline.</p><ol id="howSteps" style="padding-left:22px;margin:12px 0 0"></ol><div class="row"><button id="howClose" class="go">Got it</button></div></dialog>
 <dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">View board</button><button id="again" class="go">Play again</button></div></dialog>
 <dialog id="quit" aria-labelledby="qt"><h2 id="qt">Leave this room?</h2><p>You can come back with the room code. Another player can hand your turns to a bot after a minute.</p><div class="row"><button id="stay">Stay</button><button id="leave" class="go">Leave</button></div></dialog>
 
@@ -1091,6 +1092,7 @@ const demoWatch = new ResizeObserver(() => screen === 'home' && D && demoDraw())
 
 /* ---------- Settings page ---------- */
 const NOTES = [
+  [10, 'Desktop app', ['Install app button on the start screen and in Settings.', 'Full screen button in Settings, or press F11.', 'Right-click the installed icon to jump straight to bots or online play.']],
   [9, 'Settings', ['New Settings page: themes, clearer colours, size, faces, sound volume, vibration, bot speed and update notes.']],
   [8, 'Big screens', ['Everything grows to fill large monitors.', 'Mouse wheel rotates and right-click flips.']],
   [7, 'A proper web app', ['Works offline after the first visit.', 'Can be installed from the browser, and shared links show a picture.']],
@@ -1107,6 +1109,7 @@ function drawSettings() {
   choose('sFaces', 'faces', yes); choose('sMotion', 'motion', yes); choose('sSound', 'sound', yes); choose('sBuzz', 'buzz', yes); choose('sDots', 'dots', yes); choose('sSpeed', 'speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]);
   $('sVol').value = P.volume; $('sVol').disabled = !P.sound; $('sBuzzRow').hidden = !navigator.vibrate || !!shell || !matchMedia('(pointer:coarse)').matches;
   $('sName').value = store.get('nick', '') || (cfg.name === 'You' ? '' : cfg.name);
+  $('sFull').hidden = !document.fullscreenEnabled || !!shell;
   $('sVer').textContent = 'Version ' + VERSION; $('sCheck').hidden = !window.relayNet || !!shell;
   $('sUpd').textContent = shell ? 'Updates arrive by themselves. Close and reopen the app to check.' : window.relayNet ? 'Updates arrive by themselves when you open the game.' : 'This copy doesn’t update itself. The website always has the newest version.';
   $('sNotes').innerHTML = NOTES.map(([v, t, l], i) => `<details${i ? '' : ' open'}><summary>Version ${v}: ${t}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('');
@@ -1114,6 +1117,8 @@ function drawSettings() {
 $('gear').onclick = () => { drawSettings(); $('settings').showModal(); $('settings').scrollTop = 0; }; $('sClose').onclick = () => $('settings').close();
 $('sVol').oninput = e => { P.volume = +e.target.value; }; $('sVol').onchange = () => { saveSettings(); blip(500); };
 $('sName').onchange = e => { if (!e.target.value.trim()) return; const n = cleanName(e.target.value); e.target.value = n; store.set('nick', n); $('nick').value = n; cfg.name = n; store.set('cfg', cfg); };
+$('sFull').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().then(() => $('settings').close(), () => {}); };
+addEventListener('fullscreenchange', () => $('sFull').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen');
 $('sReset').onclick = () => { Object.assign(P, { look: 'plum', colours: 'bright', size: 'normal', faces: true, motion: true, sound: true, volume: 70, buzz: true, dots: true, speed: 'normal' }); saveSettings(); drawSettings(); };
 $('sCheck').onclick = async () => {
   const b = $('sCheck'); if (b.dataset.go) { location.reload(); return; }
@@ -1142,10 +1147,23 @@ window.cornerfolkBack = () => { // the phone's back button; false means leave th
 // Website version: works offline once visited, and can be installed from the browser.
 if (window.relayNet && !shell && !window.claude) {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-  let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (/Android/.test(navigator.userAgent)) return; ask = e; $('install').hidden = false; });
-  $('install').onclick = async () => { $('install').hidden = true; try { await ask.prompt(); } catch {} };
-  addEventListener('appinstalled', () => $('install').hidden = true);
-  if ((/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !navigator.standalone) $('iosTip').hidden = false;
+  const ua = navigator.userAgent, ios = /iPhone|iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), inApp = () => navigator.standalone || matchMedia('(display-mode:standalone)').matches;
+  let ask = null; const showInstall = () => { for (const id of ['install', 'sInstall']) $(id).hidden = inApp(); };
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; showInstall(); });
+  addEventListener('appinstalled', () => { ask = null; for (const id of ['install', 'sInstall']) $(id).hidden = true; });
+  const install = async () => {
+    if (ask) { const a = ask; ask = null; try { await a.prompt(); } catch {} return; }
+    $('howSteps').innerHTML = (ios ? ['Tap the Share button.', 'Choose Add to Home Screen.']
+      : /Android/.test(ua) ? ['Open your browser’s menu.', 'Choose Install app or Add to Home screen.']
+      : /Edg\//.test(ua) ? ['Click the three dots at the top right.', 'Choose More tools, then Apps, then Install this site as an app.']
+      : /Chrome\//.test(ua) ? ['Click the three dots at the top right.', 'Choose Cast, save and share, then Install page as app.', 'If you see Open in Cornerfolk there, it’s already installed.']
+      : /Safari/.test(ua) ? ['Click File in the menu bar.', 'Choose Add to Dock.']
+      : ['Open this page in Chrome or Edge.', 'Click Install app again.']).map(t => `<li>${t}</li>`).join('');
+    $('how').showModal();
+  };
+  $('install').onclick = $('sInstall').onclick = install; $('howClose').onclick = () => $('how').close(); showInstall();
+  // Shortcuts on the installed app's icon.
+  const go = new URLSearchParams(location.search).get('go'); if (go) { history.replaceState(null, '', location.pathname + location.hash); if (!location.hash) setTimeout(() => $({ bots: 'goSolo', online: 'goOnline' }[go])?.click()); }
 }
 if (shell) shell.ready();
 else if (/Android/.test(navigator.userAgent) && !window.claude) fetch('app.json').then(r => r.ok && r.json()).then(j => { if (j && j.apk) $('getApp').hidden = false; }).catch(() => {});

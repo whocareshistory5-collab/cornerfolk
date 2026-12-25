@@ -5,7 +5,7 @@
 <title>Cornerfolk</title>
 <meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="9">
+<meta name="cornerfolk-version" content="10">
 <meta name="theme-color" content="#2b1836">
 <style>
 /* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
@@ -62,9 +62,8 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
       <button id="goOnline">Play online</button>
       <button id="goPass">Share this device</button>
       <a id="getApp" href="Cornerfolk.apk" hidden>Get the Android app</a>
-      <button id="install" class="text" hidden>Install on this computer</button>
+      <button id="install" class="text" hidden>Install app</button>
       <button id="fresh" class="text" hidden>Updated. See what’s new</button>
-      <p id="iosTip" class="small" hidden>To keep it on your iPhone or iPad: tap Share, then Add to Home Screen.</p>
     </div>
   </div>
 </section>
@@ -185,6 +184,7 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   <div class="opt"><span>Size</span><div class="pick" id="sSize"></div></div>
   <div class="opt"><span>Faces on pieces</span><div class="pick" id="sFaces"></div></div>
   <div class="opt"><span>Animation</span><div class="pick" id="sMotion"></div></div>
+  <div class="row" style="margin-top:10px"><button id="sFull">Full screen</button><button id="sInstall" hidden>Install app</button></div>
   <h3>Audio</h3>
   <div class="opt"><span>Sound effects</span><div class="pick" id="sSound"></div></div>
   <label class="opt"><span>Volume</span><input type="range" id="sVol" min="5" max="100" step="5"></label>
@@ -200,6 +200,7 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   <div id="sNotes"></div>
   <div class="row"><button id="sReset">Reset settings</button><button id="sClose" class="go">Done</button></div>
 </dialog>
+<dialog id="how" aria-labelledby="ht"><h2 id="ht">Install Cornerfolk</h2><p>It gets its own window and icon, and works offline.</p><ol id="howSteps" style="padding-left:22px;margin:12px 0 0"></ol><div class="row"><button id="howClose" class="go">Got it</button></div></dialog>
 <dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">View board</button><button id="again" class="go">Play again</button></div></dialog>
 <dialog id="quit" aria-labelledby="qt"><h2 id="qt">Leave this room?</h2><p>You can come back with the room code. Another player can hand your turns to a bot after a minute.</p><div class="row"><button id="stay">Stay</button><button id="leave" class="go">Leave</button></div></dialog>
 
