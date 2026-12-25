@@ -5,7 +5,7 @@
 <title>Cornerfolk</title>
 <meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="7">
+<meta name="cornerfolk-version" content="8">
 <meta name="theme-color" content="#2b1836">
 <style>
 /* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
@@ -30,7 +30,7 @@ input,select{width:100%;min-height:44px;padding:8px 12px;border:2px solid var(--
 </head>
 <body>
 <style>
-#top{display:flex;align-items:center;gap:8px;height:56px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+#top{max-width:1240px;margin:auto;display:flex;align-items:center;gap:8px;height:56px;padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
 #top strong{font:700 20px/1 Grandstander,sans-serif;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:4px}
 #top button{padding:6px 12px;white-space:nowrap;flex:none}
 main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
@@ -50,7 +50,7 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 #demo{width:100%;aspect-ratio:1;max-width:min(100%,calc(46vh / var(--k)));margin:auto;display:block}
 #getApp{color:var(--soft);padding:10px;text-align:center;text-underline-offset:3px}
 .stack{display:grid;gap:10px}.stack button{min-height:54px;font-size:19px}
-@media(min-width:760px) and (orientation:landscape){#home{grid-template-columns:1fr 1fr;gap:48px;min-height:calc(100vh - 90px)}#demo{max-width:min(100%,76vh)}}
+@media(min-width:760px) and (orientation:landscape){#home{grid-template-columns:1fr 1fr;gap:48px;min-height:calc(100vh / var(--k) - 90px)}#demo{max-width:min(100%,calc(76vh / var(--k)))}}
 </style>
 <section id="home">
   <canvas id="demo" role="img" aria-label="A game in progress, with coloured creature pieces meeting at their corners"></canvas>
@@ -125,12 +125,13 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
  #game{grid-template:"board chips" auto "board say" auto "board ctl" auto "board tray" minmax(0,1fr)/minmax(0,1fr) minmax(300px,380px);gap:12px;padding:0 16px 14px;min-height:300px}
  #chips{grid-template-columns:1fr 1fr;padding:0}#ctl{padding:0}#say{justify-content:flex-start;text-align:left;padding:0 2px;min-height:48px}
  #tray{grid-template-columns:repeat(auto-fill,minmax(60px,1fr));padding:0}}
+@media(min-width:820px) and (min-height:600px) and (orientation:landscape){#tray{grid-template-columns:repeat(5,minmax(0,1fr))}#tray button{min-height:70px}}
 </style>
 <section id="game" hidden>
   <div id="chips"></div>
   <div id="say" role="status"></div>
   <div id="hold"><canvas id="board" tabindex="0" aria-label="Game board. Arrow keys move the piece, R rotates, F flips, Enter places."></canvas></div>
-  <div id="ctl"><button id="undo">Undo</button><button id="hint">Hint</button><button id="rot">Rotate</button><button id="flip">Flip</button><button id="place" class="go">Place</button></div>
+  <div id="ctl"><button id="undo">Undo</button><button id="hint">Hint</button><button id="rot" title="R, or the mouse wheel">Rotate</button><button id="flip" title="F, or right-click">Flip</button><button id="place" class="go" title="Enter, or click the board">Place</button></div>
   <div id="tray"></div>
 </section>
 </main>
@@ -165,7 +166,7 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
     <li><b>Hard</b> weighs up your replies, blocks your corners and saves handy pieces.</li>
     <li><b>Expert</b> does the same in far more depth, and takes a few seconds.</li>
   </ul>
-  <p class="small">Tap the board to move a piece there, or drag to nudge it. With a mouse, point and click. Keys: R rotate, F flip, arrows move, Enter place. Dimmed pieces have no legal spot. Tap a player to see what they have left.</p>
+  <p class="small">Tap the board to move a piece there, or drag to nudge it. With a mouse, point and click, scroll to rotate and right-click to flip. Keys: R rotate, F flip, arrows move, Enter place, Esc put back. Dimmed pieces have no legal spot. Tap a player to see what they have left.</p>
   <div class="row"><button class="go" id="rclose">Got it</button></div>
 </dialog>
 <dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">View board</button><button id="again" class="go">Play again</button></div></dialog>

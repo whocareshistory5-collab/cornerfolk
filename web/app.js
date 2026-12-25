@@ -15,10 +15,11 @@ function scaleUp() {
     if (small < 600 && w > side * 1.3) K = w / side;
     else if (tall) K = /Linux x86_64|X11/.test(navigator.userAgent) ? w / 430 : w / 600;
   }
+  if (K === 1 && !tall) K = Math.min(w / 1240, innerHeight / 720); // big monitors: grow everything to fill the window
   K = Math.max(1, Math.min(3, K));
   document.documentElement.classList.toggle('big', K > 1); document.documentElement.style.setProperty('--k', K);
 }
-scaleUp(); addEventListener('resize', scaleUp);
+scaleUp(); addEventListener('resize', () => { scaleUp(); fit(); });
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Drawing ---------- */
@@ -307,10 +308,11 @@ function draw() {
 }
 $('say').onclick = e => { const a = e.target.dataset.a; if (a === 'res') finish(); else if (a) act({ t: a }); };
 $('chips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = +b.dataset.c; viewC = viewC === c ? null : c; draw(); };
-let trayKey = '';
+let trayKey = ''; const roomy = matchMedia('(min-width:820px) and (min-height:600px) and (orientation:landscape)');
+roomy.onchange = () => S && draw();
 function drawTray(c, active) {
   const can = active ? new Set(legalMoves().map(m => m.p)) : null;
-  const k = [c, active, S.b.used[c].join(''), sel ? sel.p + ':' + sel.o : '', can ? [...can].join() : ''].join('|');
+  const k = [c, active, S.b.used[c].join(''), sel ? sel.p + ':' + sel.o : '', can ? [...can].join() : '', roomy.matches].join('|');
   if (k === trayKey) return;
   const el = $('tray'), prevC = trayKey.split('|')[0], x = el.scrollLeft, y = el.scrollTop; trayKey = k; el.textContent = '';
   let any = false;
@@ -319,7 +321,7 @@ function drawTray(c, active) {
     const on = sel && sel.p === p && active, O = ORI[p][on ? sel.o : 0], b = document.createElement('button'), cv = document.createElement('canvas');
     b.dataset.p = p; b.setAttribute('aria-pressed', !!on); b.setAttribute('aria-label', `${COLORS[c]} piece of ${PIECES[p].length} square${PIECES[p].length > 1 ? 's' : ''}, number ${p + 1}${can && !can.has(p) ? ', no legal spot' : ''}`);
     if (can && !can.has(p)) b.className = 'no'; if (!active) b.disabled = true;
-    const s = Math.min(16, 54 / Math.max(O.w, O.h)); const g = size(cv, O.w * s, O.h * s + 1); creature(g, O.cells, c, s); b.append(cv); el.append(b);
+    const s = roomy.matches ? Math.min(19, 64 / Math.max(O.w, O.h)) : Math.min(16, 54 / Math.max(O.w, O.h)); const g = size(cv, O.w * s, O.h * s + 1); creature(g, O.cells, c, s); b.append(cv); el.append(b);
   }
   if (!any) { const q = document.createElement('p'); q.textContent = `Every ${COLORS[c].toLowerCase()} piece is on the board.`; el.append(q); }
   if (prevC === String(c)) { el.scrollLeft = x; el.scrollTop = y; } else el.scrollLeft = el.scrollTop = 0;
