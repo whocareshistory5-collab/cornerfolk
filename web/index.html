@@ -5,12 +5,12 @@
 <title>Cornerfolk</title>
 <meta name="claude:search" content="Cornerfolk is a polyomino board game for 2 to 4 players. Take turns placing 21 creature-shaped pieces that may only touch your own colour at the corners. Play against five levels of bots, pass one device around, or open an online room with a code. Dark plum table, pale board, bright blue, yellow, red and green pieces with eyes. Similar to other corner-placement tile and territory strategy games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="cornerfolk-version" content="8">
+<meta name="cornerfolk-version" content="9">
 <meta name="theme-color" content="#2b1836">
 <style>
 /* One evening-table palette in both themes: plum table, pale lilac board, four bright piece colours, mint for actions. */
 @font-face{font-family:Grandstander;src:url(grandstander.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:dark;--bg:#2b1836;--lift:#3d264b;--line:#5b4169;--ink:#fff7ee;--soft:#d3bfdc;--go:#8df2cd;--goink:#12352b;--c0:#3f7bff;--c1:#ffc21f;--c2:#f4503f;--c3:#22b06b}
+:root{color-scheme:dark;--bg:#2b1836;--lift:#3d264b;--line:#5b4169;--ink:#fff7ee;--soft:#d3bfdc;--go:#8df2cd;--goink:#12352b;--bad:#ffb3a8;--c0:#3f7bff;--c1:#ffc21f;--c2:#f4503f;--c3:#22b06b}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 /* --k enlarges everything on touch screens whose browser pretends to be a computer ("Desktop site"). */
@@ -38,7 +38,7 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 <claude-header id="top">
   <button id="back" hidden aria-label="Back to the start">Back</button>
   <strong id="where"></strong>
-  <button id="sound" aria-pressed="true">Sound on</button>
+  <button id="gear">Settings</button>
   <button id="help">Rules</button>
 </claude-header>
 <main>
@@ -63,6 +63,7 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
       <button id="goPass">Share this device</button>
       <a id="getApp" href="Cornerfolk.apk" hidden>Get the Android app</a>
       <button id="install" class="text" hidden>Install on this computer</button>
+      <button id="fresh" class="text" hidden>Updated. See what’s new</button>
       <p id="iosTip" class="small" hidden>To keep it on your iPhone or iPad: tap Share, then Add to Home Screen.</p>
     </div>
   </div>
@@ -77,7 +78,7 @@ main>section{padding:0 max(16px,env(safe-area-inset-left)) 28px}
 .dots{display:flex;gap:4px;width:52px}.dots i{width:22px;height:22px;border-radius:7px}
 .small{font-size:14px;color:var(--soft)}
 .code{font:800 48px/1 Grandstander,sans-serif;letter-spacing:.08em}
-.err{color:#ffb3a8;min-height:1.5em}
+.err{color:var(--bad);min-height:1.5em}
 </style>
 <section id="setup" hidden><div class="panel">
   <h2 id="setupTitle"></h2>
@@ -168,6 +169,36 @@ dialog button{background:var(--bg)}dialog button.go{background:var(--go)}
   </ul>
   <p class="small">Tap the board to move a piece there, or drag to nudge it. With a mouse, point and click, scroll to rotate and right-click to flip. Keys: R rotate, F flip, arrows move, Enter place, Esc put back. Dimmed pieces have no legal spot. Tap a player to see what they have left.</p>
   <div class="row"><button class="go" id="rclose">Got it</button></div>
+</dialog>
+<style>
+#settings h3{font-size:20px;margin:26px 0 4px}#settings .opt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;align-items:center;padding:7px 0}
+#settings .opt>span{font-weight:600;line-height:1.25}#settings .pick button{padding:6px 4px;font-size:15px;line-height:1.1}
+#settings input[type=range]{padding:0;border:0;background:none;accent-color:var(--go)}
+#settings summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}#settings details{border-bottom:1px solid var(--line)}
+@media(max-width:380px){#settings .opt{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style>
+<dialog id="settings" aria-labelledby="st">
+  <h2 id="st" tabindex="-1" autofocus style="outline:0;margin:0">Settings</h2>
+  <h3>Display</h3>
+  <div class="opt"><span>Theme</span><div class="pick" id="sLook"></div></div>
+  <div class="opt"><span>Piece colours</span><div class="pick" id="sColours"></div></div>
+  <div class="opt"><span>Size</span><div class="pick" id="sSize"></div></div>
+  <div class="opt"><span>Faces on pieces</span><div class="pick" id="sFaces"></div></div>
+  <div class="opt"><span>Animation</span><div class="pick" id="sMotion"></div></div>
+  <h3>Audio</h3>
+  <div class="opt"><span>Sound effects</span><div class="pick" id="sSound"></div></div>
+  <label class="opt"><span>Volume</span><input type="range" id="sVol" min="5" max="100" step="5"></label>
+  <div class="opt" id="sBuzzRow"><span>Vibration</span><div class="pick" id="sBuzz"></div></div>
+  <h3>Game</h3>
+  <label class="opt"><span>Your name</span><input id="sName" maxlength="16" autocomplete="off" placeholder="Player"></label>
+  <div class="opt"><span>Bot speed</span><div class="pick" id="sSpeed"></div></div>
+  <div class="opt"><span>Show open corners</span><div class="pick" id="sDots"></div></div>
+  <h3>Updates</h3>
+  <p><b id="sVer"></b></p><p class="small" id="sUpd" role="status"></p>
+  <button id="sCheck" style="margin-top:8px">Check for updates</button>
+  <h3 id="sNotesHead">What’s new</h3>
+  <div id="sNotes"></div>
+  <div class="row"><button id="sReset">Reset settings</button><button id="sClose" class="go">Done</button></div>
 </dialog>
 <dialog id="end" aria-labelledby="et"><h2 id="et"></h2><div id="rows"></div><div class="row"><button id="look">View board</button><button id="again" class="go">Play again</button></div></dialog>
 <dialog id="quit" aria-labelledby="qt"><h2 id="qt">Leave this room?</h2><p>You can come back with the room code. Another player can hand your turns to a bot after a minute.</p><div class="row"><button id="stay">Stay</button><button id="leave" class="go">Leave</button></div></dialog>

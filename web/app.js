@@ -5,7 +5,25 @@ const store = {
   get(k, d) { try { const v = JSON.parse(localStorage.getItem('cornerfolk.' + k)); return v ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('cornerfolk.' + k, JSON.stringify(v)); } catch {} },
 };
-const HEX = ['#3f7bff', '#ffc21f', '#f4503f', '#22b06b'], DARK = ['#1f4fc4', '#d18c00', '#b52a1f', '#0f7a45'];
+/* ---------- Settings, kept on this device ---------- */
+const P = { look: 'plum', colours: 'bright', size: 'normal', faces: true, motion: true, sound: store.get('sound', true), volume: 70, buzz: true, dots: true, speed: 'normal', ...store.get('settings', {}) };
+const LOOKS_LIKE = { // page colours, then the board
+  plum: { bg: '#2b1836', lift: '#3d264b', line: '#5b4169', ink: '#fff7ee', soft: '#d3bfdc', go: '#8df2cd', goink: '#12352b', bad: '#ffb3a8', board: '#efe6f4', cell: '#e0d2e9', edge: '#24122e' },
+  day: { bg: '#f6eff9', lift: '#e3d5ec', line: '#b79fc6', ink: '#2b1836', soft: '#614c74', go: '#157a5a', goink: '#ffffff', bad: '#b3261e', board: '#fffdfb', cell: '#eae0ef', edge: '#24122e' },
+  black: { bg: '#000000', lift: '#26222b', line: '#5d5566', ink: '#ffffff', soft: '#cfc7d6', go: '#8df2cd', goink: '#0b2b21', bad: '#ffb3a8', board: '#1b181f', cell: '#2e2935', edge: '#ffffff' },
+};
+const PAINT = {
+  bright: [['#3f7bff', '#ffc21f', '#f4503f', '#22b06b'], ['#1f4fc4', '#d18c00', '#b52a1f', '#0f7a45']],
+  clear: [['#0a78c2', '#f2e23a', '#e0620d', '#5fd0b5'], ['#07507f', '#b5a60f', '#96400a', '#2e8f78']], // easier to tell apart with colour blindness
+};
+let LOOK, HEX, DARK;
+function applyLook() {
+  LOOK = LOOKS_LIKE[P.look] || LOOKS_LIKE.plum; [HEX, DARK] = PAINT[P.colours] || PAINT.bright;
+  const r = document.documentElement.style; for (const k of ['bg', 'lift', 'line', 'ink', 'soft', 'go', 'goink', 'bad']) r.setProperty('--' + k, LOOK[k]);
+  HEX.forEach((c, i) => r.setProperty('--c' + i, c)); r.colorScheme = P.look === 'day' ? 'light' : 'dark';
+  document.querySelector('meta[name=theme-color]').content = LOOK.bg;
+}
+applyLook();
 // How much to enlarge: phones in "Desktop site" mode claim to be about 980 wide, and tablets held upright have room to spare.
 let K = 1;
 function scaleUp() {
@@ -16,11 +34,11 @@ function scaleUp() {
     else if (tall) K = /Linux x86_64|X11/.test(navigator.userAgent) ? w / 430 : w / 600;
   }
   if (K === 1 && !tall) K = Math.min(w / 1240, innerHeight / 720); // big monitors: grow everything to fill the window
-  K = Math.max(1, Math.min(3, K));
+  K = Math.max(1, Math.min(3, K)) * (P.size === 'large' ? 1.12 : 1);
   document.documentElement.classList.toggle('big', K > 1); document.documentElement.style.setProperty('--k', K);
 }
 scaleUp(); addEventListener('resize', () => { scaleUp(); fit(); });
-const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const calm = () => !P.motion || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 /* ---------- Drawing ---------- */
 const rr = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); };
@@ -35,6 +53,7 @@ function creature(g, cells, c, s, look = 0) {
     if (R && D && has.has(x + 1 + ',' + (y + 1))) g.fillRect(X + d / 2, Y + d / 2, s, s);
   } };
   g.fillStyle = DARK[c]; body(s * .05); g.fillStyle = HEX[c]; body(-s * .03);
+  if (!P.faces) { marks(g, cells, c, s); return; }
   const cx = cells.reduce((t, q) => t + q[0], 0) / cells.length;
   const head = [...cells].sort((a, b) => a[1] - b[1] || Math.abs(a[0] - cx) - Math.abs(b[0] - cx))[0];
   const hx = (head[0] + .5) * s, hy = (head[1] + .45) * s;
@@ -44,21 +63,26 @@ function creature(g, cells, c, s, look = 0) {
   if (c === 2) { eye(hx - s * .17, hy + s * .03, s * .14); eye(hx + s * .17, hy + s * .03, s * .14); g.strokeStyle = '#24122e'; g.lineWidth = Math.max(1, s * .07); g.lineCap = 'round'; g.beginPath(); g.moveTo(hx - s * .31, hy - s * .2); g.lineTo(hx - s * .07, hy - s * .09); g.moveTo(hx + s * .31, hy - s * .2); g.lineTo(hx + s * .07, hy - s * .09); g.stroke(); }
   if (c === 3) { eye(hx - s * .24, hy + s * .05, s * .11); eye(hx, hy - s * .06, s * .11); eye(hx + s * .24, hy + s * .05, s * .11); }
 }
+// With faces off, a small shape on each square still tells the colours apart.
+function marks(g, cells, c, s) {
+  g.fillStyle = '#ffffffb8'; const r = s * .15;
+  for (const [x, y] of cells) { const X = (x + .5) * s, Y = (y + .47) * s; g.beginPath();
+    if (c === 0) g.arc(X, Y, r, 0, 7); else if (c === 1) g.rect(X - r * .9, Y - r * .9, r * 1.8, r * 1.8); else if (c === 2) { g.moveTo(X, Y - r * 1.2); g.lineTo(X + r * 1.2, Y + r); g.lineTo(X - r * 1.2, Y + r); } else { g.moveTo(X, Y - r * 1.4); g.lineTo(X + r * 1.4, Y); g.lineTo(X, Y + r * 1.4); g.lineTo(X - r * 1.4, Y); }
+    g.fill(); }
+}
 function size(cv, w, h) { const r = Math.min(3, (devicePixelRatio || 1) * K); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * r); cv.height = Math.round(h * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); return g; }
 const cellsOf = m => ORI[m.p][m.o].cells.map(q => [q[0] + m.x, q[1] + m.y]);
 function ground(g, W, s, n = N) {
-  g.clearRect(0, 0, W, W); g.fillStyle = '#efe6f4'; rr(g, 0, 0, W, W, s * .3);
-  g.fillStyle = '#e0d2e9'; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) rr(g, x * s + s * .07, y * s + s * .07, s * .86, s * .86, s * .2);
+  g.clearRect(0, 0, W, W); g.fillStyle = LOOK.board; rr(g, 0, 0, W, W, s * .3);
+  g.fillStyle = LOOK.cell; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) rr(g, x * s + s * .07, y * s + s * .07, s * .86, s * .86, s * .2);
 }
 
 /* ---------- Sound ---------- */
-let ac, sound = store.get('sound', true);
+let ac; const buzz = n => { if (P.buzz) try { navigator.vibrate?.(n); } catch {} };
 function blip(f, len = .09, type = 'triangle') {
-  if (!sound) return;
-  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + len); v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len); } catch {}
+  if (!P.sound || !P.volume) return; const loud = .17 * (P.volume / 100) ** 1.5;
+  try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), v = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .6, t + len); v.gain.setValueAtTime(loud, t); v.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len); } catch {}
 }
-const drawSound = () => { $('sound').textContent = sound ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', sound); };
-$('sound').onclick = () => { sound = !sound; store.set('sound', sound); drawSound(); blip(500); }; drawSound();
 
 /* ---------- Session: one log, either local or online ---------- */
 let S = null, log = [], me = 'me', mode = null, room = null, lastSeen = 0, busy = false, viewC = null, sel = null, ghost = null, ended = false;
@@ -87,11 +111,11 @@ function receive(full) {
   if (a || fresh) changed(a || {});
 }
 function changed(a) {
-  if (a.t === 'move') { busy = false; blip(isBot(S.seats[S.moves.at(-1).seat]) ? 260 : 420); viewC = null; sel = null; ghost = null; }
+  if (a.t === 'move') { busy = false; const bot = isBot(S.seats[S.moves.at(-1).seat]); blip(bot ? 260 : 420); if (!bot) buzz(15); viewC = null; sel = null; ghost = null; }
   if (['again', 'new', 'start'].includes(a.t)) { ended = false; sel = null; viewC = null; $('end').open && $('end').close(); }
   note = '';
   show('game'); if (sel) autoSpot(); draw(); think();
-  if (S.phase === 'over' && !ended) { ended = true; setTimeout(finish, calm ? 0 : 700); }
+  if (S.phase === 'over' && !ended) { ended = true; setTimeout(finish, calm() ? 0 : 700); }
 }
 const mySeat = () => S.seats.findIndex(s => s && s.kind === 'human' && s.id === me);
 const myTurn = () => { if (!S || S.phase !== 'play') return false; const s = S.seats[seatOf(S)]; return !isBot(s) && s.id === me; };
@@ -109,7 +133,7 @@ function think() {
   if (!S || S.phase !== 'play') return;
   const s = S.seats[seatOf(S)];
   if (!isBot(s)) return;
-  let wait = calm ? 200 : 550;
+  let wait = { slow: 1300, normal: 550, fast: 120 }[P.speed] ?? 550;
   if (mode === 'online') { // one player’s device runs the bots; the others step in if it goes quiet
     const line = S.seats.map((x, i) => x.kind === 'human' && !x.sub ? i : -1).filter(i => i >= 0), k = line.indexOf(mySeat());
     if (k < 0) return; wait += k * 6000;
@@ -140,7 +164,7 @@ $('back').onclick = () => { if (mode === 'online' && S && S.phase === 'play' && 
 $('stay').onclick = () => $('quit').close(); $('leave').onclick = () => { $('quit').close(); goHome(); };
 $('help').onclick = () => { $('rules').showModal(); drawPairs(); $('rules').scrollTop = 0; }; $('rclose').onclick = () => $('rules').close();
 function drawPairs() {
-  for (const [id, b] of [['good', [[2, 2], [3, 2], [3, 3]]], ['bad', [[2, 1], [2, 2], [3, 2]]]]) { const cv = $(id), w = cv.parentNode.clientWidth, s = w / 5; const g = size(cv, w, w * .8); g.fillStyle = '#efe6f4'; rr(g, 0, 0, w, w * .8, 10); creature(g, [[0, 0], [1, 0], [1, 1]].map(q => q), 0, s); creature(g, b, 0, s, -1); }
+  for (const [id, b] of [['good', [[2, 2], [3, 2], [3, 3]]], ['bad', [[2, 1], [2, 2], [3, 2]]]]) { const cv = $(id), w = cv.parentNode.clientWidth, s = w / 5; const g = size(cv, w, w * .8); g.fillStyle = LOOK.board; rr(g, 0, 0, w, w * .8, 10); creature(g, [[0, 0], [1, 0], [1, 1]].map(q => q), 0, s); creature(g, b, 0, s, -1); }
 }
 const pick = (el, opts, val, fn) => { el.innerHTML = opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${v == val}">${t}</button>`).join(''); el.onclick = e => { const b = e.target.closest('button'); if (!b) return; for (const x of el.children) x.setAttribute('aria-pressed', x === b); fn(b.dataset.v); }; };
 const dots = (n, i, two) => `<span class="dots">${(n === 2 && two !== 'shared' ? [i, i + 2] : [i]).map(c => `<i style="background:var(--c${c})"></i>`).join('')}</span>`;
@@ -343,7 +367,7 @@ function turn(k) {
   snap(cx - B.w / 2, cy - B.h / 2, 1.6); note = ''; draw();
 }
 $('rot').onclick = () => turn('rot'); $('flip').onclick = () => turn('flip');
-function commit() { if (!sel || !ghost || busy || !myTurn()) return; const why = whyNot(S.b, S.turn, sel.p, sel.o, ghost.x, ghost.y); if (why) { blip(140, .12, 'square'); draw(); return; } const m = { t: 'move', ply: S.ply, p: sel.p, o: sel.o, ...ghost }; act(m); }
+function commit() { if (!sel || !ghost || busy || !myTurn()) return; const why = whyNot(S.b, S.turn, sel.p, sel.o, ghost.x, ghost.y); if (why) { blip(140, .12, 'square'); buzz([20, 40, 20]); draw(); return; } const m = { t: 'move', ply: S.ply, p: sel.p, o: sel.o, ...ghost }; act(m); }
 $('place').onclick = commit;
 $('undo').onclick = () => { // back to just before your last move
   clearTimeout(botTimer); let k = S.moves.length - 1; while (k >= 0 && S.seats[S.moves[k].seat].kind !== 'human') k--; if (k < 0) return;
@@ -355,15 +379,15 @@ function drawBoard() {
   const W = cell * N, cv = $('board'), g = cv.getContext('2d'); ground(g, W, cell);
   const mine = myTurn();
   if (S.phase === 'play' && mine) { // squares where a corner touch is possible
-    legalMoves(); g.fillStyle = HEX[S.turn];
+    legalMoves(); g.fillStyle = HEX[S.turn]; if (P.dots)
     for (const i of Z.list) { g.globalAlpha = .55; g.beginPath(); g.arc((i % N + .5) * cell, ((i / N | 0) + .5) * cell, cell * .17, 0, 7); g.fill(); } g.globalAlpha = 1;
   }
   S.moves.forEach((m, i) => creature(g, cellsOf(m), m.c, cell, i % 3 - 1));
-  const l = S.moves.at(-1); if (l) outline(g, cellsOf(l), '#24122e', cell * .1);
+  const l = S.moves.at(-1); if (l) outline(g, cellsOf(l), LOOK.edge, cell * .1);
   if (sel && ghost && mine) {
     const m = { ...sel, ...ghost }, bad = whyNot(S.b, S.turn, sel.p, sel.o, ghost.x, ghost.y, Z);
     g.globalAlpha = bad ? .45 : 1; creature(g, cellsOf(m), S.turn, cell); g.globalAlpha = 1;
-    outline(g, cellsOf(m), bad ? '#24122e' : '#fff', cell * .16, bad); if (!bad) outline(g, cellsOf(m), '#24122e', cell * .05);
+    outline(g, cellsOf(m), bad ? LOOK.edge : '#fff', cell * .16, bad); if (!bad) outline(g, cellsOf(m), LOOK.edge, cell * .05);
   }
 }
 function outline(g, cells, col, w, dash) {
@@ -412,9 +436,48 @@ function demoStep(paint) {
   reduce(D, { by: 'd', a: { t: 'move', ply: D.ply, ...m } }); if (paint) demoDraw();
 }
 function demoDraw() { const cv = $('demo'), w = cv.clientWidth; if (!w) return; const r = Math.min(3, (devicePixelRatio || 1) * K); cv.width = cv.height = Math.round(w * r); const g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); ground(g, w, w / N); D.moves.forEach((m, i) => creature(g, cellsOf(m), m.c, w / N, i % 3 - 1)); }
-function demoStart() { if (!D) for (let i = 0; i < 30; i++) demoStep(); demoDraw(); clearInterval(demoTimer); if (!calm) demoTimer = setInterval(() => document.hidden || demoStep(true), 1500); }
+function demoStart() { if (!D) for (let i = 0; i < 30; i++) demoStep(); demoDraw(); clearInterval(demoTimer); if (!calm()) demoTimer = setInterval(() => document.hidden || demoStep(true), 1500); }
 function demoStop() { clearInterval(demoTimer); }
 const demoWatch = new ResizeObserver(() => screen === 'home' && D && demoDraw()); demoWatch.observe($('home'));
+
+/* ---------- Settings page ---------- */
+const NOTES = [
+  [9, 'Settings', ['New Settings page: themes, clearer colours, size, faces, sound volume, vibration, bot speed and update notes.']],
+  [8, 'Big screens', ['Everything grows to fill large monitors.', 'Mouse wheel rotates and right-click flips.']],
+  [7, 'A proper web app', ['Works offline after the first visit.', 'Can be installed from the browser, and shared links show a picture.']],
+  [6, 'Better on phones', ['Bigger board, with the pieces in a grid below it.', 'Looks right in “Desktop site” mode and on tablets.']],
+  [5, 'Fairer bots', ['Medium is gentler. The old Medium is now called Tricky.']],
+  [4, 'Online rooms', ['Play friends on other devices with a link or room code.']],
+];
+const VERSION = +document.querySelector('meta[name=cornerfolk-version]').content;
+function saveSettings() { store.set('settings', P); applyLook(); scaleUp(); trayKey = ''; if (screen === 'game') { fit(); draw(); } if (D && screen === 'home') demoStart(); }
+const yes = [['1', 'On'], ['', 'Off']];
+function drawSettings() {
+  const choose = (id, k, o) => pick($(id), o, typeof P[k] === 'boolean' ? (P[k] ? '1' : '') : P[k], v => { P[k] = typeof P[k] === 'boolean' ? !!v : v; saveSettings(); if (k === 'sound') $('sVol').disabled = !P.sound; if (k === 'sound' || k === 'volume') blip(500); if (k === 'buzz') buzz(30); });
+  choose('sLook', 'look', [['plum', 'Plum'], ['day', 'Light'], ['black', 'Black']]); choose('sColours', 'colours', [['bright', 'Bright'], ['clear', 'Colour-blind']]); choose('sSize', 'size', [['normal', 'Normal'], ['large', 'Large']]);
+  choose('sFaces', 'faces', yes); choose('sMotion', 'motion', yes); choose('sSound', 'sound', yes); choose('sBuzz', 'buzz', yes); choose('sDots', 'dots', yes); choose('sSpeed', 'speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast']]);
+  $('sVol').value = P.volume; $('sVol').disabled = !P.sound; $('sBuzzRow').hidden = !navigator.vibrate || !!shell || !matchMedia('(pointer:coarse)').matches;
+  $('sName').value = store.get('nick', '') || (cfg.name === 'You' ? '' : cfg.name);
+  $('sVer').textContent = 'Version ' + VERSION; $('sCheck').hidden = !window.relayNet || !!shell;
+  $('sUpd').textContent = shell ? 'Updates arrive by themselves. Close and reopen the app to check.' : window.relayNet ? 'Updates arrive by themselves when you open the game.' : 'This copy doesn’t update itself. The website always has the newest version.';
+  $('sNotes').innerHTML = NOTES.map(([v, t, l], i) => `<details${i ? '' : ' open'}><summary>Version ${v}: ${t}</summary><ul>${l.map(x => `<li>${x}</li>`).join('')}</ul></details>`).join('');
+}
+$('gear').onclick = () => { drawSettings(); $('settings').showModal(); $('settings').scrollTop = 0; }; $('sClose').onclick = () => $('settings').close();
+$('sVol').oninput = e => { P.volume = +e.target.value; }; $('sVol').onchange = () => { saveSettings(); blip(500); };
+$('sName').onchange = e => { if (!e.target.value.trim()) return; const n = cleanName(e.target.value); e.target.value = n; store.set('nick', n); $('nick').value = n; cfg.name = n; store.set('cfg', cfg); };
+$('sReset').onclick = () => { Object.assign(P, { look: 'plum', colours: 'bright', size: 'normal', faces: true, motion: true, sound: true, volume: 70, buzz: true, dots: true, speed: 'normal' }); saveSettings(); drawSettings(); };
+$('sCheck').onclick = async () => {
+  const b = $('sCheck'); if (b.dataset.go) { location.reload(); return; }
+  b.disabled = true; $('sUpd').textContent = 'Checking…';
+  try {
+    const r = await fetch('index.html?now=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw 0;
+    const v = +(await r.text()).match(/cornerfolk-version" content="(\d+)"/)[1];
+    if (v > VERSION) { $('sUpd').textContent = `Version ${v} is ready. A game against bots is kept.`; b.textContent = 'Update now'; b.dataset.go = 1; } else $('sUpd').textContent = 'You have the newest version.';
+  } catch { $('sUpd').textContent = 'Couldn’t check. Are you online?'; }
+  b.disabled = false;
+};
+{ const seen = store.get('seen', 0); if (seen !== VERSION) { store.set('seen', VERSION); if (seen || store.get('cfg', null)) $('fresh').hidden = false; } }
+$('fresh').onclick = () => { $('fresh').hidden = true; $('gear').click(); $('sNotesHead').scrollIntoView(); };
 
 /* ---------- Start ---------- */
 const hot = window.claude?.hot;
