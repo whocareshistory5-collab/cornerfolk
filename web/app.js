@@ -219,7 +219,7 @@ async function claudeNet() { // this page as a Claude artifact: rooms live in it
     close() { off?.(); off = null; } };
 }
 const netReady = (async () => {
-  try { net = await serverNet(); } catch { try { if (window.claude?.use) net = await claudeNet(); else if (window.relayNet && window.mqtt && crypto.subtle) net = relayNet({ id: key.slice(0, 12), newCode }); } catch {} }
+  try { if (window.relayNet) throw 0; net = await serverNet(); } catch { try { if (window.claude?.use) net = await claudeNet(); else if (window.relayNet && window.mqtt && crypto.subtle) net = relayNet({ id: key.slice(0, 12), newCode }); } catch {} }
   drawNet(); return net;
 })();
 function drawNet() {
@@ -418,13 +418,21 @@ const demoWatch = new ResizeObserver(() => screen === 'home' && D && demoDraw())
 const hot = window.claude?.hot;
 function joinHash() { const c = location.hash.slice(1).toUpperCase(); if (!/^[A-Z0-9]{5}$/.test(c) || c === room) return false; $('goOnline').click(); $('code').value = c; netReady.then(n => { if (!n) return; if (store.get('nick', '')) enter(c); else { $('netErr').textContent = 'Enter your name, then press Join.'; $('nick').focus(); } }); return true; }
 hot?.snapshot?.(() => ({ local: mode === 'local' && S?.phase === 'play' ? log : null }));
-const start = d => { const i = document.createElement('link'); i.rel = 'icon'; i.href = 'icon.png'; document.head.append(i); if (joinHash()) return; if (d?.local?.length) resume(d.local); else show('home'); };
+const start = d => { if (!document.querySelector('link[rel=icon]')) { const i = document.createElement('link'); i.rel = 'icon'; i.href = 'icon.png'; document.head.append(i); } if (joinHash()) return; if (d?.local?.length) resume(d.local); else show('home'); };
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 addEventListener('hashchange', joinHash);
 window.cornerfolkBack = () => { // the phone's back button; false means leave the app
   const d = document.querySelector('dialog[open]'); if (d) { d.close(); return true; }
   if (screen === 'home') return false; $('back').click(); return true;
 };
+// Website version: works offline once visited, and can be installed from the browser.
+if (window.relayNet && !shell && !window.claude) {
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  let ask; addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (/Android/.test(navigator.userAgent)) return; ask = e; $('install').hidden = false; });
+  $('install').onclick = async () => { $('install').hidden = true; try { await ask.prompt(); } catch {} };
+  addEventListener('appinstalled', () => $('install').hidden = true);
+  if ((/iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) && !navigator.standalone) $('iosTip').hidden = false;
+}
 if (shell) shell.ready();
 else if (/Android/.test(navigator.userAgent) && !window.claude) fetch('app.json').then(r => r.ok && r.json()).then(j => { if (j && j.apk) $('getApp').hidden = false; }).catch(() => {});
 }
